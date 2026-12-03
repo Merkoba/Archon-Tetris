@@ -8,49 +8,47 @@ Tetris.start_key_detection = function() {
       e.preventDefault()
     }
         
-    if (Tetris.piece_picker_active) {
+    if (Tetris.piece_picker_active && !Tetris.modal_open && !Tetris.game_paused) {
       if (e.key === Tetris.controls.piece_picker_next) {
         Tetris.show_next_piece_picker_wheel_item()
         e.preventDefault()
         return false
       }
-            
       else if (e.key === Tetris.controls.piece_picker_previous) {
         Tetris.show_previous_piece_picker_wheel_item()
         e.preventDefault()
         return false
       }
-
       else if (e.key === Tetris.controls.piece_picker_select) {
         Tetris.submit_piece_picker()
         e.preventDefault()
         return false
       }
 
-      return false
+      if ((e.key !== `Escape`) && (e.key !== `F1`)) {
+        return false
+      }
     }
 
-    if (Tetris.game_started && !Tetris.modal_open) {
+    if (Tetris.game_started && !Tetris.modal_open && !Tetris.game_paused && !Tetris.piece_picker_active) {
       if (e.key === Tetris.controls.rotate_right) {
         Tetris.rotate_piece(`right`)
         e.preventDefault()
         return false
       }
-     
       else if (e.key === Tetris.controls.rotate_left) {
         Tetris.rotate_piece(`left`)
         e.preventDefault()
         return false
       }
 
-      else if (e.key === Tetris.controls.activate_pow) {
-        Tetris.activate_pow()
-        e.preventDefault()
-        return false
-      }
-
       if (!e.repeat) {
-        if (e.key === Tetris.controls.soft_drop) {
+        if (e.key === Tetris.controls.activate_pow) {
+          Tetris.activate_pow()
+          e.preventDefault()
+          return false
+        }
+        else if (e.key === Tetris.controls.soft_drop) {
           Tetris.soft_drop()
           e.preventDefault()
           return false
@@ -94,7 +92,7 @@ Tetris.start_key_detection = function() {
       }
     }
 
-    if (!Tetris.on_intro && !Tetris.first_game_started) {
+    if (!Tetris.on_intro && !Tetris.first_game_started && Tetris.msg_menu.is_open() && (Tetris.msg_menu.num_open() === 1)) {
       if (e.key === `Enter`) {
         Tetris.conditional_start_game()
       }
@@ -140,7 +138,7 @@ Tetris.start_key_detection = function() {
   Tetris.start_move_interval = function() {
     Tetris.move_interval_timeout = setTimeout(function() {
       Tetris.move_interval = setInterval(function() {
-        if (Tetris.game_started && !Tetris.modal_open) {
+        if (Tetris.game_started && !Tetris.modal_open && !Tetris.game_paused) {
           if (Tetris.move_left_pressed) {
             Tetris.move_sideways(`left`)
           }

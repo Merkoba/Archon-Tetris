@@ -691,6 +691,7 @@ Tetris.place_next_piece = function(piece_name = false, held = false) {
   Tetris.current_degrees = 0
   Tetris.current_mode = 0
   Tetris.current_piece = piece
+  Tetris.stop_soft_drop_timeout()
   Tetris.piece_active = true
   Tetris.piece_getting_locked = false
   Tetris.doing_soft_drop = false
@@ -704,7 +705,7 @@ Tetris.place_next_piece = function(piece_name = false, held = false) {
 }
 
 Tetris.rotate_piece = function(direction = `right`) {
-  if (!Tetris.piece_active && !Tetris.piece_getting_locked) {
+  if ((!Tetris.piece_active && !Tetris.piece_getting_locked) || Tetris.game_paused) {
     return false
   }
 
@@ -759,6 +760,7 @@ Tetris.rotate_piece = function(direction = `right`) {
 
     if (y < 0) {
       rollback = true
+      edge = `none`
       break
     }
 
@@ -779,16 +781,19 @@ Tetris.rotate_piece = function(direction = `right`) {
     Tetris.current_element.css(`transform`, `rotate(${Tetris.current_degrees}deg)`)
     Tetris.update_piece_nodes()
 
-    if (edge === `left`) {
-      if (Tetris.move_sideways(`right`, false)) {
-        Tetris.rotate_piece(direction)
-        return false
-      }
-    }
-    else if (edge === `right`) {
-      if (Tetris.move_sideways(`left`, false)) {
-        Tetris.rotate_piece(direction)
-        return false
+    if ((edge === `left`) || (edge === `right`)) {
+      let kick_dir = edge === `left` ? `right` : `left`
+      let original_left = Tetris.current_element.position().left
+
+      if (Tetris.move_sideways(kick_dir, false, false)) {
+        if (Tetris.rotate_piece(direction)) {
+          return true
+        }
+
+        // Roll back sideways wall-kick if the rotation still failed
+        Tetris.current_element.css(`left`, `${original_left}px`)
+        Tetris.update_piece_nodes()
+        Tetris.update_ghost_piece()
       }
     }
 
@@ -807,11 +812,31 @@ Tetris.rotate_piece = function(direction = `right`) {
   if (Tetris.piece_getting_locked) {
     Tetris.move_down(`rotate`)
   }
+
+  return true
+}
+
+Tetris.start_lock_timeout = function(from) {
+  clearTimeout(Tetris.lock_timeout)
+  Tetris.piece_active = false
+  Tetris.piece_getting_locked = true
+  Tetris.lock_from_after_unpause = from
+
+  let delay = from === `hard_drop` ? Tetris.options.hard_piece_lock_delay : Tetris.options.piece_lock_delay
+
+  Tetris.lock_timeout = setTimeout(function() {
+    Tetris.do_on_piece_placed(from)
+  }, delay)
+}
+
+Tetris.stop_lock_timeout = function() {
+  clearTimeout(Tetris.lock_timeout)
+  Tetris.piece_getting_locked = false
 }
 
 Tetris.on_piece_placed = function(from) {
-  Tetris.piece_active = false
-  Tetris.piece_getting_locked = true
+  Tetris.stop_soft_drop_timeout()
+  Tetris.doing_soft_drop = false
 
   if (from === `hard_drop`) {
     Tetris.play_sound(`woosh`)
@@ -820,20 +845,17 @@ Tetris.on_piece_placed = function(from) {
     Tetris.play_sound(`placed`)
   }
 
-  if (from === `hard_drop`) {
-    Tetris.lock_timeout = setTimeout(function() {
-      Tetris.do_on_piece_placed(from)
-    }, Tetris.options.hard_piece_lock_delay)
-  }
-  else {
-    Tetris.lock_timeout = setTimeout(function() {
-      Tetris.do_on_piece_placed(from)
-    }, Tetris.options.piece_lock_delay)
-  }
+  Tetris.start_lock_timeout(from)
 }
 
 Tetris.do_on_piece_placed = function(from) {
+  if (!Tetris.game_started) {
+    return false
+  }
+
   Tetris.stop_descent_timeout()
+  Tetris.stop_soft_drop_timeout()
+  Tetris.doing_soft_drop = false
   Tetris.piece_getting_locked = false
 
   if (Tetris.ghost_piece) {
@@ -848,6 +870,7 @@ Tetris.do_on_piece_placed = function(from) {
   }
 
   Tetris.prepare_placed_piece(Tetris.current_element)
+  Tetris.pieces_placed += 1
 
   if (Tetris.pow_active) {
     Tetris.separate_all_blocks()
@@ -857,16 +880,22 @@ Tetris.do_on_piece_placed = function(from) {
 
   let num_cleared = Tetris.check_lines_cleared()
 
+  if (!Tetris.game_started) {
+    return false
+  }
+
   if ((num_cleared === 0) && (from !== `hard_drop`)) {
     Tetris.play_sound(`locked`)
   }
 
   if (Tetris.combo > 0) {
-    let score = 50 * Tetris.combo * Tetris.level
+    let score = 50 * Tetris.combo * (Tetris.level + 1)
     Tetris.add_score(score)
-  }
 
-  Tetris.pieces_placed += 1
+    if (!Tetris.game_started) {
+      return false
+    }
+  }
 
   if (Tetris.options.big_pieces) {
     Tetris.big_piece_charge += 1
@@ -898,8 +927,8 @@ Tetris.cancel_piece_placed = function() {
 }
 
 Tetris.move_down = function(from = `generic`) {
-  if ((!Tetris.piece_active && !Tetris.piece_getting_locked) || Tetris.game_paused) {
-    return false
+  if ((!Tetris.piece_active && !Tetris.piece_getting_locked) || Tetris.game_paused || !Tetris.game_started) {
+    return true
   }
 
   Tetris.stop_descent_timeout()
@@ -953,6 +982,10 @@ Tetris.move_down = function(from = `generic`) {
       Tetris.add_score(1)
     }
 
+    if (!Tetris.game_started) {
+      return true
+    }
+
     Tetris.start_descent_timeout()
 
     if (Tetris.piece_getting_locked) {
@@ -960,8 +993,8 @@ Tetris.move_down = function(from = `generic`) {
     }
     else {
       let top = Tetris.current_element.position().top
-      let new_top = top + Tetris.block_size
-      Tetris.current_element.css(`top`, new_top)
+      let new_top = Math.round(top + Tetris.block_size)
+      Tetris.current_element.css(`top`, `${new_top}px`)
       Tetris.update_piece_nodes()
 
       if (finish_after_move) {
@@ -974,15 +1007,19 @@ Tetris.move_down = function(from = `generic`) {
       }
     }
   }
-  else if (!Tetris.piece_getting_locked) {
-    Tetris.on_piece_placed()
+  else {
+    if (!Tetris.piece_getting_locked) {
+      Tetris.on_piece_placed(from)
+    }
+
+    return true
   }
 
   return false
 }
 
-Tetris.move_sideways = function(direction, play_sound = true) {
-  if (!Tetris.piece_active && !Tetris.piece_getting_locked) {
+Tetris.move_sideways = function(direction, play_sound = true, check_lock = true) {
+  if ((!Tetris.piece_active && !Tetris.piece_getting_locked) || Tetris.game_paused) {
     return false
   }
 
@@ -993,10 +1030,6 @@ Tetris.move_sideways = function(direction, play_sound = true) {
   let width = Tetris.current_piece.modes[Tetris.current_mode].width * Tetris.block_size
   let move = true
   let new_left
-
-  if (!Tetris.piece_active && !Tetris.piece_getting_locked) {
-    return false
-  }
 
   if (direction === `left`) {
     new_left = Math.round(left - Tetris.block_size)
@@ -1054,7 +1087,7 @@ Tetris.move_sideways = function(direction, play_sound = true) {
     Tetris.play_sound(`move`)
   }
 
-  if (Tetris.piece_getting_locked) {
+  if (check_lock && Tetris.piece_getting_locked) {
     Tetris.move_down(`move_sideways`)
   }
 
@@ -1062,23 +1095,27 @@ Tetris.move_sideways = function(direction, play_sound = true) {
 }
 
 Tetris.hard_drop = function() {
-  if (!Tetris.piece_active) {
+  if (!Tetris.piece_active || Tetris.game_paused) {
     return false
   }
 
+  Tetris.stop_soft_drop_timeout()
+  Tetris.doing_soft_drop = false
   Tetris.do_hard_drop()
 }
 
 Tetris.do_hard_drop = function() {
-  if (Tetris.move_down(`hard_drop`)) {
-    return
-  }
+  let max_steps = (Tetris.num_vertical_blocks * 2) + 10
 
-  Tetris.do_hard_drop()
+  for (let i = 0; i < max_steps; i++) {
+    if (!Tetris.game_started || Tetris.move_down(`hard_drop`)) {
+      return
+    }
+  }
 }
 
 Tetris.soft_drop = function() {
-  if (!Tetris.piece_active) {
+  if (!Tetris.piece_active || Tetris.game_paused) {
     return false
   }
 
@@ -1092,12 +1129,20 @@ Tetris.soft_drop = function() {
 }
 
 Tetris.do_soft_drop = function() {
+  if (!Tetris.game_started || Tetris.game_paused || !Tetris.piece_active) {
+    Tetris.stop_soft_drop_timeout()
+    Tetris.doing_soft_drop = false
+    return
+  }
+
   if (Tetris.move_down(`soft_drop`)) {
+    Tetris.stop_soft_drop_timeout()
     Tetris.doing_soft_drop = false
     return
   }
 
   Tetris.doing_soft_drop = true
+  Tetris.stop_soft_drop_timeout()
 
   Tetris.soft_drop_timeout = setTimeout(function() {
     Tetris.do_soft_drop()
@@ -1137,7 +1182,7 @@ Tetris.do_update_nodes = function(element, mode) {
     }
 
     let left = container_position.left + position.left + padding.left
-    let x = Math.round(left) / Tetris.block_size
+    let x = Math.round(left / Tetris.block_size)
 
     nodes.push([x, y])
   })
@@ -1175,7 +1220,7 @@ Tetris.update_ghost_piece = function() {
       }
 
       if (y2 > Tetris.grid.length - 1) {
-        break
+        continue
       }
 
       let node2 = Tetris.grid[y2][x]
@@ -1190,7 +1235,7 @@ Tetris.update_ghost_piece = function() {
       break
     }
 
-    Tetris.ghost_piece.css(`top`, Tetris.ghost_piece.position().top + Tetris.block_size)
+    Tetris.ghost_piece.css(`top`, `${Math.round(Tetris.ghost_piece.position().top + Tetris.block_size)}px`)
     Tetris.update_ghost_nodes()
   }
 }
@@ -1199,12 +1244,22 @@ Tetris.check_lines_cleared = function() {
   let num_cleared = Tetris.do_check_lines_cleared()
 
   if (num_cleared > 0) {
-    Tetris.calculate_clear_score(num_cleared)
-    Tetris.charge_level(num_cleared)
-    Tetris.charge_pow(num_cleared)
-    Tetris.charge_friend(num_cleared)
-    Tetris.charge_combo()
     Tetris.lines_cleared += num_cleared
+    Tetris.charge_combo()
+    Tetris.charge_pow(num_cleared)
+    Tetris.calculate_clear_score(num_cleared)
+
+    if (!Tetris.game_started) {
+      return num_cleared
+    }
+
+    Tetris.charge_level(num_cleared)
+
+    if (!Tetris.game_started) {
+      return num_cleared
+    }
+
+    Tetris.charge_friend(num_cleared)
 
     if (num_cleared === 1) {
       Tetris.info(`1 line cleared`)
@@ -1290,6 +1345,7 @@ Tetris.clear_line = function(y) {
       if (Tetris.options.independence) {
         Tetris.separate_blocks(container)
         block = Tetris.grid[y][x].element
+        Tetris.placed_element_data[$(block).attr(`id`)] = undefined
       }
       else {
         let id = container.attr(`id`)
@@ -1469,7 +1525,7 @@ Tetris.separate_blocks = function(element) {
   let container_id = $(element).attr(`id`)
   let container_data = Tetris.placed_element_data[container_id]
 
-  $(element).find(`.piece_block`).each(function() {
+  $(element).find(`.piece_block:not(.cleared_piece)`).each(function() {
     Tetris.separate_block(this, container_data)
   })
 
@@ -1537,6 +1593,17 @@ Tetris.remove_blocks_from_piece = function(id, list) {
     }
   }
 
+  if (data.nodes.length === 0) {
+    element.removeClass(`placed_piece`)
+    Tetris.placed_element_data[id] = undefined
+
+    setTimeout(function() {
+      element.remove()
+    }, 250)
+
+    return
+  }
+
   let clusters = Tetris.get_node_clusters(data.nodes)
 
   if (clusters.length > 1) {
@@ -1601,8 +1668,8 @@ Tetris.get_placed_block_position = function(block) {
 }
 
 Tetris.get_node_by_position = function(position) {
-  let y = Tetris.num_vertical_blocks - (position.top / Tetris.block_size) - 1
-  let x = position.left / Tetris.block_size
+  let y = Tetris.num_vertical_blocks - Math.round(position.top / Tetris.block_size) - 1
+  let x = Math.round(position.left / Tetris.block_size)
   return [x, y]
 }
 
@@ -1616,7 +1683,7 @@ Tetris.calculate_clear_score = function(num_cleared) {
     multiplier = 300
   }
   else if (num_cleared === 3) {
-    multiplier = 300
+    multiplier = 500
   }
   else if (num_cleared === 4) {
     multiplier = 800
@@ -1625,7 +1692,7 @@ Tetris.calculate_clear_score = function(num_cleared) {
     multiplier = 1000
   }
 
-  let score = multiplier * Tetris.level
+  let score = multiplier * (Tetris.level + 1)
 
   Tetris.add_score(score)
 }
@@ -1978,24 +2045,42 @@ Tetris.get_node_clusters = function(nodes) {
 }
 
 Tetris.do_hold_piece = function() {
-  if (!Tetris.options.hold || !Tetris.piece_active || Tetris.piece_held) {
+  if (!Tetris.options.hold || !Tetris.piece_active || Tetris.piece_held || Tetris.game_paused) {
     return false
   }
 
+  Tetris.stop_soft_drop_timeout()
+  Tetris.doing_soft_drop = false
+
+  let had_pow = Tetris.pow_active
   let element = Tetris.current_piece.element_preview.clone()
   let top_y = Tetris.get_top_y(Tetris.current_nodes)
   let left_x = Tetris.get_left_x(Tetris.current_nodes)
 
   Tetris.current_element.remove()
   $(`#hold_piece_element`).html(element)
-  let name = Tetris.hold_piece.name
+  let held_name = Tetris.hold_piece ? Tetris.hold_piece.name : false
   Tetris.hold_piece = Tetris.current_piece
 
-  if (Tetris.hold_piece) {
-    Tetris.place_next_piece(name, true)
-  }
-  else {
-    Tetris.place_next_piece(false, true)
+  Tetris.place_next_piece(held_name, true)
+
+  // Move horizontally above the board first so a tall center stack doesn't block the swap
+  for (let i = 0; i < Tetris.num_horizontal_blocks; i++) {
+    let left_x_2 = Tetris.get_left_x(Tetris.current_nodes)
+
+    if (left_x_2 === left_x) {
+      break
+    }
+    else if (left_x_2 > left_x) {
+      if (!Tetris.move_sideways(`left`, false)) {
+        break
+      }
+    }
+    else if (left_x_2 < left_x) {
+      if (!Tetris.move_sideways(`right`, false)) {
+        break
+      }
+    }
   }
 
   for (let i = 0; i < Tetris.grid.length * 2; i++) {
@@ -2010,18 +2095,12 @@ Tetris.do_hold_piece = function() {
     }
   }
 
-  for (let i = 0; i < Tetris.num_horizontal_blocks; i++) {
-    let left_x_2 = Tetris.get_left_x(Tetris.current_nodes)
+  if (had_pow && Tetris.current_element) {
+    Tetris.current_element.find(`.piece_block`).each(function() {
+      $(this).addClass(`pow_active`)
+    })
 
-    if (left_x_2 === left_x) {
-      break
-    }
-    else if (left_x_2 > left_x) {
-      Tetris.move_sideways(`left`, false)
-    }
-    else if (left_x_2 < left_x) {
-      Tetris.move_sideways(`right`, false)
-    }
+    Tetris.update_ghost_piece()
   }
 
   Tetris.play_sound(`hold`)

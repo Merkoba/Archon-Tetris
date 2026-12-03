@@ -11,6 +11,7 @@ Tetris.init = function() {
   Tetris.compile_templates()
   Tetris.start_windows()
   Tetris.setup_options()
+  Tetris.init_random()
   Tetris.start_key_detection()
   Tetris.setup_audio()
   Tetris.setup_separators()
@@ -32,6 +33,13 @@ Tetris.init = function() {
   }
 }
 
+Tetris.init_random = function() {
+  Tetris.seed = Tetris.options.seed || Date.now().toString().slice(-3)
+  Tetris.random = new Math.seedrandom(Tetris.seed)
+  Tetris.random_2 = new Math.seedrandom(Tetris.seed)
+  Tetris.random_3 = new Math.seedrandom(Tetris.seed)
+}
+
 Tetris.init_variables = function() {
   Tetris.game = $(`#game`)
 
@@ -45,10 +53,7 @@ Tetris.init_variables = function() {
   Tetris.game.css(`width`, `${Tetris.game_width}px`)
   Tetris.game.css(`height`, `${Tetris.game_height}px`)
 
-  Tetris.seed = Tetris.options.seed || Date.now().toString().slice(-3)
-  Tetris.random = new Math.seedrandom(Tetris.seed)
-  Tetris.random_2 = new Math.seedrandom(Tetris.seed)
-  Tetris.random_3 = new Math.seedrandom(Tetris.seed)
+  Tetris.init_random()
   Tetris.info(`Using seed: ${Tetris.seed}`)
 
   Tetris.original_number_of_rows = Tetris.options.number_of_rows
@@ -65,6 +70,8 @@ Tetris.start_game = function(initial = false) {
 
   Tetris.stop_descent_timeout()
   Tetris.stop_soft_drop_timeout()
+  Tetris.stop_lock_timeout()
+  Tetris.stop_and_clear_move_interval()
   Tetris.stop_time_check_interval()
   Tetris.stop_countdown()
   Tetris.init_variables()
@@ -87,6 +94,10 @@ Tetris.start_game = function(initial = false) {
   Tetris.pow_active = false
   Tetris.piece_picker_active = false
   Tetris.start_descent_after_unpause = false
+  Tetris.start_lock_after_unpause = false
+  Tetris.start_soft_drop_after_unpause = false
+  Tetris.piece_active_before_pause = false
+  Tetris.lock_from_after_unpause = undefined
   Tetris.queued_left = 0
   Tetris.show_piece_picker_next = false
   Tetris.big_piece_next = false
@@ -108,6 +119,7 @@ Tetris.start_game = function(initial = false) {
 
   $(`#hold_piece_element`).html(`Hold`)
   $(`#paused`).css(`display`, `none`)
+  $(`#piece_picker`).css(`display`, `none`)
   $(`#queued_left`).text(``)
   $(`#menu_game_over`).css(`display`, `none`)
   $(`#friend`).css(`visibility`, `hidden`)
@@ -137,6 +149,7 @@ Tetris.do_start_game = function() {
   Tetris.on_countdown = false
   Tetris.game_paused = false
   Tetris.game_started = true
+  Tetris.time_paused = 0
   Tetris.game_started_date = Date.now()
   Tetris.start_time_check_interval()
 
@@ -181,15 +194,26 @@ Tetris.start_countdown = function() {
 }
 
 Tetris.on_game_over = function(title = `Game Over`) {
+  if (!Tetris.game_started) {
+    return false
+  }
+
   Tetris.info(`Game Over`)
   Tetris.game_over_date = Date.now()
   Tetris.game_started = false
   Tetris.piece_active = false
+  Tetris.game_paused = false
   Tetris.on_countdown = false
+  Tetris.piece_picker_active = false
+  Tetris.doing_soft_drop = false
   Tetris.stop_descent_timeout()
   Tetris.stop_soft_drop_timeout()
+  Tetris.stop_lock_timeout()
+  Tetris.stop_and_clear_move_interval()
   Tetris.stop_time_check_interval()
   Tetris.stop_music()
+  $(`#piece_picker`).css(`display`, `none`)
+  $(`#paused`).css(`display`, `none`)
 
   let time = Tetris.game_over_date - Tetris.time_paused
   let nice_time = Tetris.nice_time(time, Tetris.game_started_date)
@@ -215,16 +239,31 @@ Tetris.pause_game = function() {
     return false
   }
 
+  Tetris.piece_active_before_pause = Tetris.piece_active
   Tetris.game_paused = true
   Tetris.piece_active = false
 
   Tetris.stop_music()
+  Tetris.stop_and_clear_move_interval()
 
   if (Tetris.game_started) {
     Tetris.start_descent_after_unpause = Tetris.descent_timeout_active
 
     if (Tetris.descent_timeout_active) {
       Tetris.stop_descent_timeout()
+    }
+
+    Tetris.start_soft_drop_after_unpause = Tetris.doing_soft_drop
+
+    if (Tetris.doing_soft_drop) {
+      Tetris.stop_soft_drop_timeout()
+      Tetris.doing_soft_drop = false
+    }
+
+    Tetris.start_lock_after_unpause = Tetris.piece_getting_locked
+
+    if (Tetris.piece_getting_locked) {
+      Tetris.stop_lock_timeout()
     }
   }
 
@@ -239,19 +278,31 @@ Tetris.unpause_game = function() {
   }
 
   Tetris.game_paused = false
-  Tetris.piece_active = true
-
   Tetris.start_music()
 
   if (Tetris.game_started) {
+    Tetris.time_paused += Date.now() - Tetris.pause_date
+
+    if (Tetris.start_lock_after_unpause) {
+      Tetris.start_lock_after_unpause = false
+      Tetris.start_lock_timeout(Tetris.lock_from_after_unpause)
+    }
+    else if (!Tetris.piece_picker_active) {
+      Tetris.piece_active = Tetris.piece_active_before_pause
+    }
+
     if (Tetris.start_descent_after_unpause) {
+      Tetris.start_descent_after_unpause = false
       Tetris.start_descent_timeout()
+    }
+
+    if (Tetris.start_soft_drop_after_unpause) {
+      Tetris.start_soft_drop_after_unpause = false
+      Tetris.do_soft_drop()
     }
   }
 
   $(`#paused`).css(`display`, `none`)
-
-  Tetris.time_paused += Date.now() - Tetris.pause_date
 }
 
 Tetris.toggle_pause_game = function() {
@@ -620,9 +671,15 @@ Tetris.play_sound = function(name) {
   }
 
   if (Tetris.options.sound_effects) {
-    $(`#sound_${name}`)[0].pause()
-    $(`#sound_${name}`)[0].currentTime = 0
-    $(`#sound_${name}`)[0].play()
+    let audio = $(`#sound_${name}`)[0]
+
+    if (!audio) {
+      return
+    }
+
+    audio.pause()
+    audio.currentTime = 0
+    audio.play()
   }
 
   if (name === `woosh`) {
@@ -633,28 +690,15 @@ Tetris.play_sound = function(name) {
 Tetris.charge = function(type, num_cleared, callback) {
   Tetris[`${type}_charge`] += num_cleared
 
-  let num = Tetris[`${type}_charge`] / Tetris.options[`${type}_goal`]
-  let num_split = num.toString().split(`.`)
-  let whole, decimals
-
-  if (num_split.length > 1) {
-    whole = parseInt(num_split[0])
-    decimals = Tetris.get_full_decimal(num_split[1])
-  }
-  else {
-    whole = num
-  }
+  let goal = Tetris.options[`${type}_goal`]
+  let whole = Math.floor(Tetris[`${type}_charge`] / goal)
 
   if (whole >= 1) {
-    Tetris[type] += whole
-
-    if (decimals) {
-      Tetris[`${type}_charge`] = (decimals / 100) * Tetris.options[`${type}_goal`]
-    }
-    else {
-      Tetris[`${type}_charge`] = 0
+    if (Tetris[type] !== undefined) {
+      Tetris[type] += whole
     }
 
+    Tetris[`${type}_charge`] = Tetris[`${type}_charge`] % goal
     return callback(whole)
   }
 }
@@ -704,8 +748,7 @@ Tetris.set_pow_text = function() {
 }
 
 Tetris.activate_pow = function() {
-  if ((Tetris.pow === 0) || Tetris.clearing_lines) {
-    Tetris.play_sound(`tone_1`)
+  if (!Tetris.piece_active || Tetris.game_paused || Tetris.pow_active || (Tetris.pow === 0) || Tetris.clearing_lines) {
     return false
   }
 
@@ -738,6 +781,10 @@ Tetris.check_first_time = function() {
 
 Tetris.start_time_check_interval = function() {
   Tetris.time_check_interval = setInterval(function() {
+    if (Tetris.game_paused) {
+      return
+    }
+
     if (Tetris.options.goal_type === `minutes`) {
       let time = Date.now() - Tetris.game_started_date - Tetris.time_paused
       let minutes = Tetris.round(time / 60 / 1000, 3)

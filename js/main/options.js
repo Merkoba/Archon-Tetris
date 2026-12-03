@@ -15,6 +15,10 @@ Tetris.save_options = function() {
   Tetris.save_local_storage(Tetris.ls_options, Tetris.options)
 }
 
+Tetris.is_invalid_number = function(val, min) {
+  return (val === undefined) || (val === null) || (typeof val !== `number`) || isNaN(val) || (val < min)
+}
+
 Tetris.get_options = function() {
   Tetris.options = Tetris.get_local_storage(Tetris.ls_options)
 
@@ -49,22 +53,22 @@ Tetris.get_options = function() {
     changed = true
   }
 
-  if (Tetris.options.number_of_rows === undefined) {
+  if (Tetris.is_invalid_number(Tetris.options.number_of_rows, 10)) {
     Tetris.options.number_of_rows = 20
     changed = true
   }
 
-  if (Tetris.options.number_of_columns === undefined) {
+  if (Tetris.is_invalid_number(Tetris.options.number_of_columns, 10)) {
     Tetris.options.number_of_columns = 10
     changed = true
   }
 
-  if (Tetris.options.number_of_previews === undefined) {
+  if (Tetris.is_invalid_number(Tetris.options.number_of_previews, 0)) {
     Tetris.options.number_of_previews = 3
     changed = true
   }
 
-  if (Tetris.options.block_size === undefined) {
+  if (Tetris.is_invalid_number(Tetris.options.block_size, 4)) {
     Tetris.options.block_size = 33
     changed = true
   }
@@ -74,7 +78,7 @@ Tetris.get_options = function() {
     changed = true
   }
 
-  if (Tetris.options.goal === undefined) {
+  if (Tetris.is_invalid_number(Tetris.options.goal, 1)) {
     Tetris.options.goal = 1
     changed = true
   }
@@ -84,17 +88,17 @@ Tetris.get_options = function() {
     changed = true
   }
 
-  if (Tetris.options.descent_multiplier === undefined) {
+  if (Tetris.is_invalid_number(Tetris.options.descent_multiplier, 1)) {
     Tetris.options.descent_multiplier = 20
     changed = true
   }
 
-  if (Tetris.options.min_descent_delay === undefined) {
+  if (Tetris.is_invalid_number(Tetris.options.min_descent_delay, 10)) {
     Tetris.options.min_descent_delay = 80
     changed = true
   }
 
-  if (Tetris.options.soft_drop_delay === undefined) {
+  if (Tetris.is_invalid_number(Tetris.options.soft_drop_delay, 0)) {
     Tetris.options.soft_drop_delay = 10
     changed = true
   }
@@ -129,17 +133,17 @@ Tetris.get_options = function() {
     changed = true
   }
 
-  if (Tetris.options.level_goal === undefined) {
+  if (Tetris.is_invalid_number(Tetris.options.level_goal, 1)) {
     Tetris.options.level_goal = 5
     changed = true
   }
 
-  if (Tetris.options.pow_goal === undefined) {
+  if (Tetris.is_invalid_number(Tetris.options.pow_goal, 1)) {
     Tetris.options.pow_goal = 50
     changed = true
   }
 
-  if (Tetris.options.big_piece_goal === undefined) {
+  if (Tetris.is_invalid_number(Tetris.options.big_piece_goal, 1)) {
     Tetris.options.big_piece_goal = 50
     changed = true
   }
@@ -159,12 +163,12 @@ Tetris.get_options = function() {
     changed = true
   }
 
-  if (Tetris.options.piece_picker_goal === undefined) {
+  if (Tetris.is_invalid_number(Tetris.options.piece_picker_goal, 1)) {
     Tetris.options.piece_picker_goal = 5
     changed = true
   }
 
-  if (Tetris.options.piece_picker_queue === undefined) {
+  if (Tetris.is_invalid_number(Tetris.options.piece_picker_queue, 1)) {
     Tetris.options.piece_picker_queue = 4
     changed = true
   }
@@ -179,22 +183,22 @@ Tetris.get_options = function() {
     changed = true
   }
 
-  if (Tetris.options.friend_goal === undefined) {
+  if (Tetris.is_invalid_number(Tetris.options.friend_goal, 1)) {
     Tetris.options.friend_goal = 25
     changed = true
   }
 
-  if (Tetris.options.friend_piece_goal === undefined) {
+  if (Tetris.is_invalid_number(Tetris.options.friend_piece_goal, 1)) {
     Tetris.options.friend_piece_goal = 10
     changed = true
   }
 
-  if (Tetris.options.piece_lock_delay === undefined) {
+  if (Tetris.is_invalid_number(Tetris.options.piece_lock_delay, 0)) {
     Tetris.options.piece_lock_delay = 500
     changed = true
   }
 
-  if (Tetris.options.hard_piece_lock_delay === undefined) {
+  if (Tetris.is_invalid_number(Tetris.options.hard_piece_lock_delay, 0)) {
     Tetris.options.hard_piece_lock_delay = 0
     changed = true
   }
@@ -226,10 +230,13 @@ Tetris.call_initial_option_actions = function() {
   Tetris.option_piece_picker_action(Tetris.options.piece_picker)
   Tetris.option_pow_action(Tetris.options.pow)
   Tetris.option_hold_action(Tetris.options.hold)
+  Tetris.option_friends_action(Tetris.options.friends)
   Tetris.option_active_piece_action(Tetris.options.active_piece)
 }
 
 Tetris.prepare_options_widgets = function() {
+  $(`#option_block_texture`).html(``)
+
   let h = $(`<option value='none.png'>None</option>`)
   $(`#option_block_texture`).append(h)
 
@@ -502,7 +509,7 @@ Tetris.option_background_url_action = function(val) {
 Tetris.option_number_of_rows_action = function(val) {
   let value = parseInt(val)
 
-  if (value < 10) {
+  if (isNaN(value) || (value < 10)) {
     return false
   }
 
@@ -513,7 +520,7 @@ Tetris.option_number_of_rows_action = function(val) {
 Tetris.option_number_of_columns_action = function(val) {
   let value = parseInt(val)
 
-  if (value < 10) {
+  if (isNaN(value) || (value < 10)) {
     return false
   }
 
@@ -524,7 +531,7 @@ Tetris.option_number_of_columns_action = function(val) {
 Tetris.option_number_of_previews_action = function(val) {
   let value = parseInt(val)
 
-  if (value < 0) {
+  if (isNaN(value) || (value < 0)) {
     return false
   }
 
@@ -536,7 +543,7 @@ Tetris.option_number_of_previews_action = function(val) {
 Tetris.option_block_size_action = function(val) {
   let value = parseInt(val)
 
-  if (value < 4) {
+  if (isNaN(value) || (value < 4)) {
     return false
   }
 
@@ -552,7 +559,7 @@ Tetris.option_seed_action = function(val) {
 Tetris.option_goal_action = function(val) {
   let value = parseInt(val)
 
-  if (value < 1) {
+  if (isNaN(value) || (value < 1)) {
     return false
   }
 
@@ -576,7 +583,7 @@ Tetris.option_goal_type_action = function(val) {
 Tetris.option_descent_multiplier_action = function(val) {
   let value = parseInt(val)
 
-  if (value < 1) {
+  if (isNaN(value) || (value < 1)) {
     return false
   }
 
@@ -587,7 +594,7 @@ Tetris.option_descent_multiplier_action = function(val) {
 Tetris.option_min_descent_delay_action = function(val) {
   let value = parseInt(val)
 
-  if (value < 10) {
+  if (isNaN(value) || (value < 10)) {
     return false
   }
 
@@ -598,7 +605,7 @@ Tetris.option_min_descent_delay_action = function(val) {
 Tetris.option_soft_drop_delay_action = function(val) {
   let value = parseInt(val)
 
-  if (value < 0) {
+  if (isNaN(value) || (value < 0)) {
     return false
   }
 
@@ -670,7 +677,7 @@ Tetris.option_piece_picker_action = function(val) {
 Tetris.option_level_goal_action = function(val) {
   let value = parseInt(val)
 
-  if (value < 1) {
+  if (isNaN(value) || (value < 1)) {
     return false
   }
 
@@ -681,7 +688,7 @@ Tetris.option_level_goal_action = function(val) {
 Tetris.option_pow_goal_action = function(val) {
   let value = parseInt(val)
 
-  if (value < 1) {
+  if (isNaN(value) || (value < 1)) {
     return false
   }
 
@@ -692,7 +699,7 @@ Tetris.option_pow_goal_action = function(val) {
 Tetris.option_big_piece_goal_action = function(val) {
   let value = parseInt(val)
 
-  if (value < 1) {
+  if (isNaN(value) || (value < 1)) {
     return false
   }
 
@@ -726,7 +733,7 @@ Tetris.option_pow_action = function(val) {
 Tetris.option_piece_picker_goal_action = function(val) {
   let value = parseInt(val)
 
-  if (value < 1) {
+  if (isNaN(value) || (value < 1)) {
     return false
   }
 
@@ -737,7 +744,7 @@ Tetris.option_piece_picker_goal_action = function(val) {
 Tetris.option_piece_picker_queue_action = function(val) {
   let value = parseInt(val)
 
-  if (value < 1) {
+  if (isNaN(value) || (value < 1)) {
     return false
   }
 
@@ -790,7 +797,7 @@ Tetris.option_friends_action = function(val) {
 Tetris.option_friend_goal_action = function(val) {
   let value = parseInt(val)
 
-  if (value < 1) {
+  if (isNaN(value) || (value < 1)) {
     return false
   }
 
@@ -801,7 +808,7 @@ Tetris.option_friend_goal_action = function(val) {
 Tetris.option_friend_piece_goal_action = function(val) {
   let value = parseInt(val)
 
-  if (value < 1) {
+  if (isNaN(value) || (value < 1)) {
     return false
   }
 
@@ -812,7 +819,7 @@ Tetris.option_friend_piece_goal_action = function(val) {
 Tetris.option_piece_lock_delay_action = function(val) {
   let value = parseInt(val)
 
-  if (value < 0) {
+  if (isNaN(value) || (value < 0)) {
     return false
   }
 
@@ -823,7 +830,7 @@ Tetris.option_piece_lock_delay_action = function(val) {
 Tetris.option_hard_piece_lock_delay_action = function(val) {
   let value = parseInt(val)
 
-  if (value < 0) {
+  if (isNaN(value) || (value < 0)) {
     return false
   }
 
