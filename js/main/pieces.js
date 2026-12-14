@@ -890,7 +890,8 @@ Tetris.do_on_piece_placed = function(from) {
 
   if (Tetris.combo > 0) {
     let score = 50 * Tetris.combo * (Tetris.level + 1)
-    Tetris.add_score(score)
+    let scored = Tetris.add_score(score)
+    Tetris.show_toast(`Combo x${Tetris.combo}  +${Tetris.format_number(scored)}`, `combo`)
 
     if (!Tetris.game_started) {
       return false
@@ -1095,7 +1096,18 @@ Tetris.move_sideways = function(direction, play_sound = true, check_lock = true)
 }
 
 Tetris.hard_drop = function() {
-  if (!Tetris.piece_active || Tetris.game_paused) {
+  if (Tetris.game_paused) {
+    return false
+  }
+
+  // Piece is already resting, lock it right away instead of ignoring the key
+  if (Tetris.piece_getting_locked && Tetris.game_started) {
+    clearTimeout(Tetris.lock_timeout)
+    Tetris.do_on_piece_placed(`lock_now`)
+    return true
+  }
+
+  if (!Tetris.piece_active) {
     return false
   }
 
@@ -1345,7 +1357,7 @@ Tetris.clear_line = function(y) {
       if (Tetris.options.independence) {
         Tetris.separate_blocks(container)
         block = Tetris.grid[y][x].element
-        Tetris.placed_element_data[$(block).attr(`id`)] = undefined
+        delete Tetris.placed_element_data[$(block).attr(`id`)]
       }
       else {
         let id = container.attr(`id`)
@@ -1358,7 +1370,7 @@ Tetris.clear_line = function(y) {
       }
     }
     else {
-      Tetris.placed_element_data[$(block).attr(`id`)] = undefined
+      delete Tetris.placed_element_data[$(block).attr(`id`)]
     }
 
     $(block).addClass(`cleared_piece`)
@@ -1529,7 +1541,7 @@ Tetris.separate_blocks = function(element) {
     Tetris.separate_block(this, container_data)
   })
 
-  Tetris.placed_element_data[container_id] = undefined
+  delete Tetris.placed_element_data[container_id]
   $(element).remove()
 }
 
@@ -1595,7 +1607,7 @@ Tetris.remove_blocks_from_piece = function(id, list) {
 
   if (data.nodes.length === 0) {
     element.removeClass(`placed_piece`)
-    Tetris.placed_element_data[id] = undefined
+    delete Tetris.placed_element_data[id]
 
     setTimeout(function() {
       element.remove()
@@ -1641,7 +1653,7 @@ Tetris.remove_blocks_from_piece = function(id, list) {
       Tetris.game.append(clone)
     }
 
-    Tetris.placed_element_data[id] = undefined
+    delete Tetris.placed_element_data[id]
     element.remove()
   }
 }
@@ -1693,8 +1705,10 @@ Tetris.calculate_clear_score = function(num_cleared) {
   }
 
   let score = multiplier * (Tetris.level + 1)
+  let scored = Tetris.add_score(score)
+  let label = num_cleared === 1 ? `1 Line` : `${num_cleared} Lines`
 
-  Tetris.add_score(score)
+  Tetris.show_toast(`${label}  +${Tetris.format_number(scored)}`, num_cleared >= 4 ? `big` : `normal`)
 }
 
 Tetris.check_piece_bag = function() {

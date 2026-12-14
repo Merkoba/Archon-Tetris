@@ -227,75 +227,26 @@ Tetris.apply_theme = function() {
         {
             background: ${background};
             background-size: var(--piece-background-size);
-            box-shadow: inset 0 0 2px ${color_3};
+            box-shadow: inset 0 0 2px ${color_3}, var(--block-bevel);
         }`
   }
 
-  let css = `
-    <style class='appended_theme_style'>
-        ${styles}
+  // Everything else is styled in style.css through these variables
+  let root = document.documentElement.style
+  // A darker accent keeps its contrast on light themes
+  let body_rgb = Tetris.colorlib.hex_to_rgb(Tetris.theme.body)
+  let luminance = ((0.299 * body_rgb[0]) + (0.587 * body_rgb[1]) + (0.114 * body_rgb[2])) / 255
+  root.setProperty(`--accent`, luminance > 0.55 ? `#8a5a0c` : `#e6b566`)
+  root.setProperty(`--text`, text)
+  root.setProperty(`--body`, body)
+  root.setProperty(`--grid`, grid_2)
+  root.setProperty(`--grid-line`, block_2)
+  root.setProperty(`--flash`, flash)
+  root.setProperty(`--flash-soft`, flash_2)
+  root.setProperty(`--ghost-opacity`, ghost_transparency)
+  root.setProperty(`--background-opacity`, background_transparency)
 
-        body, html
-        {
-            color: ${text};
-            background-color: ${body};
-        }
-
-        #game
-        {
-            background-color: ${grid_2};
-        }
-
-        .game_box
-        {
-            background-color: ${body}
-        }
-
-        .block
-        {
-            box-shadow: inset 0 0 1px ${block_2};
-        }
-
-        .game_flash
-        {
-            background-color: ${flash_2} !important;
-        }
-
-        .game_flash .block
-        {
-            box-shadow: inset 0 0 1px ${flash_2} !important;
-        }
-
-        .piece_flash .placed_block
-        {
-            box-shadow: 0 0 12px ${flash};
-        }
-
-        .pow_active
-        {
-            box-shadow: 0 0 8px ${flash} !important;
-        }
-
-        .preview, #hold_piece, #friend_element
-        {
-            box-shadow: inset 0 0 2px ${text};
-        }
-
-        #active_piece
-        {
-            box-shadow: inset 0 0 30px ${text};
-        }
-
-        .ghost .piece_block
-        {
-            opacity: ${ghost_transparency};
-        }
-
-        #background
-        {
-            opacity: ${background_transparency};
-        }
-    </style>`
+  let css = `<style class='appended_theme_style'>${styles}</style>`
 
   $(`.appended_theme_style`).each(function() {
     $(this).remove()

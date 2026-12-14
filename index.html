@@ -7,7 +7,7 @@
         <meta charset="utf-8">
         <title>Archon Tetris</title>
         <link rel="shortcut icon" href="img/favicon.png?version=1" type="image/x-icon">
-        <link rel="stylesheet" type="text/css" href="css/style.css?version=41">
+        <link rel="stylesheet" type="text/css" href="css/style.css?version=42">
 
         <script src="js/libs/jquery.min.js?version=1"></script>
         <script src="js/libs/seedrandom.min.js?version=1"></script>
@@ -16,16 +16,16 @@
         <script src="js/libs/separator.js?version=1"></script>
         <script src="js/libs/colorlib.js?version=1"></script>
 
-        <script src="js/main/base.js?version=50"></script>
+        <script src="js/main/base.js?version=51"></script>
         <script src="js/main/utils.js?version=7"></script>
-        <script src="js/main/pieces.js?version=36"></script>
+        <script src="js/main/pieces.js?version=37"></script>
         <script src="js/main/grid.js?version=1"></script>
-        <script src="js/main/keyboard.js?version=12"></script>
+        <script src="js/main/keyboard.js?version=13"></script>
         <script src="js/main/local_storage.js?version=1"></script>
-        <script src="js/main/options.js?version=31"></script>
+        <script src="js/main/options.js?version=32"></script>
         <script src="js/main/controls.js?version=7"></script>
         <script src="js/main/textures.js?version=1"></script>
-        <script src="js/main/theme.js?version=15"></script>
+        <script src="js/main/theme.js?version=16"></script>
         <script src="js/main/friends.js?version=2"></script>
 
         <script>
@@ -40,42 +40,64 @@
         <div id="background"></div>
         <div id="main">
             <div id="main_container">
-                <div id="topbar">
+                <div id="topbar" class="unselectable">
                     <div id="score">
+                        <div class="hud_label">Score</div>
                         <div id="score_text">0</div>
                     </div>
 
                     <div id="info">
-                        <div id="level_text">Level: 0</div>
-                        <div id="speed_text">Speed: 0</div>
-                        <div id="pow_text">POW: 0</div>
-                    </div>
+                        <div class="hud_stat">
+                            <div class="hud_label">Level</div>
+                            <div class="hud_value" id="level_text">0</div>
+                        </div>
 
-                    <div id="info2">
-                        <div id="seed_text">Seed: None</div>
-                        <div id="menu" class="action unselectable">Menu</div>
+                        <div class="hud_stat">
+                            <div class="hud_label">Speed</div>
+                            <div class="hud_value" id="speed_text">0%</div>
+                        </div>
+
+                        <div class="hud_stat" id="pow_stat">
+                            <div class="hud_label">POW</div>
+                            <div class="hud_value" id="pow_text">0</div>
+                        </div>
+
+                        <div class="hud_stat">
+                            <div class="hud_label">Seed</div>
+                            <div class="hud_value" id="seed_text">-</div>
+                        </div>
+
+                        <div id="menu" class="hud_stat action">Menu</div>
                     </div>
                 </div>
 
                 <div id="game_container">
-                    <div id="game" width=800 height=600></div>
+                    <div id="game"></div>
+                    <div id="toasts"></div>
                     <div id="countdown" class="game_box unselectable">3</div>
-                    <div id="paused" class="game_box unselectable">Paused</div>
+
+                    <div id="paused" class="unselectable">
+                        <div id="paused_title">Paused</div>
+                        <div id="paused_hint">Click or press F1 to resume</div>
+                    </div>
                 </div>
 
                 <div id="sidebar_left" class="unselectable">
                     <div id="hold_piece">
-                        <div id="hold_piece_element">Hold</div>
+                        <div class="side_label">Hold</div>
+                        <div id="hold_piece_element"></div>
                     </div>
 
                     <div id="friend">
                         <div id="friend_element"></div>
+                        <div id="friend_name"></div>
                         <div id="friend_info"></div>
                     </div>
                 </div>
 
                 <div id="sidebar_right" class="unselectable">
                     <div id="active_piece">
+                        <div class="side_label">Now</div>
                         <div id="active_piece_element"></div>
                         <div id="queued_left"></div>
                     </div>
@@ -83,20 +105,23 @@
                     <div id="previews"></div>
                 </div>
 
-                <div id="piece_picker">
+                <div id="piece_picker" class="unselectable">
                     <div id="piece_picker_title"></div>
 
                     <div id="piece_picker_wheel">
-                        <img id="piece_picker_wheel_arrow_left" class="piece_picker_wheel_arrow" src="img/arrow_left.png">
-                        <div id="piece_picker_wheel_content"></div>
-                        <img id="piece_picker_wheel_arrow_right" class="piece_picker_wheel_arrow" src="img/arrow_right.png">
+                        <img id="piece_picker_wheel_arrow_left" class="piece_picker_wheel_arrow" src="img/arrow_left.png" title="Previous">
+                        <div id="piece_picker_wheel_content" title="Select"></div>
+                        <img id="piece_picker_wheel_arrow_right" class="piece_picker_wheel_arrow" src="img/arrow_right.png" title="Next">
                     </div>
+
+                    <div id="piece_picker_hint">Browse with the arrows, click the piece to select</div>
                 </div>
             </div>
         </div>
 
         <div id="intro">
             <img id="intro_image" src="img/intro.jpg">
+            <div id="intro_hint">Press any key</div>
 
             <div id="intro_credits">
                 Tetris &copy; 1985 Tetris Holding.<br>
@@ -128,13 +153,14 @@
 
     <script id="template_menu" type="text/x-handlebars-template" class="template">
         <div id="menu_container" class="unselectable">
+            <div id="menu_title">Archon Tetris</div>
             <div id="menu_game_over" class="menu_item action">Game Over</div>
-            <div id="menu_restart" class="menu_item action">Start</div>
+            <div id="menu_restart" class="menu_item menu_item_primary action">Start</div>
             <div id="menu_options" class="menu_item action">Options</div>
             <div id="menu_controls" class="menu_item action">Controls</div>
             <div id="menu_theme" class="menu_item action">Theme</div>
-            <div id="menu_reset" class="menu_item action">Reset</div>
             <div id="menu_help" class="menu_item action">Help</div>
+            <div id="menu_reset" class="menu_item menu_item_minor action">Reset</div>
         </div>
     </script>
 
@@ -151,7 +177,7 @@
                 <div class="options_category_item" id="options_category_item_goal">Goal</div>
                 <div class="options_category_item" id="options_category_item_lock">Lock</div>
                 <div class="options_category_item" id="options_category_item_other">Other</div>
-                <div id="options_reset_button" class="action">Reset</div>
+                <div id="options_reset_button" class="button action">Reset</div>
             </div>
 
             <div id="options_content">
@@ -163,7 +189,7 @@
                         </div>
 
                         <div class="options_item">
-                            <div class="options_label">Current Piece<br>In Preview</div>
+                            <div class="options_label">Current Piece In Preview</div>
                             <input type="checkbox" id="option_active_piece" class="options_widget options_checkbox" data-options-widget-type="checkbox">
                         </div>
 
@@ -185,6 +211,11 @@
                         <div class="options_item">
                             <div class="options_label">Block Size</div>
                             <input type="number" min="4" id="option_block_size" class="options_widget options_number" data-options-widget-type="number">
+                        </div>
+
+                        <div class="options_item">
+                            <div class="options_label" title="Shrink blocks when the board would not fit in the window">Fit To Window</div>
+                            <input type="checkbox" id="option_fit_to_window" class="options_widget options_checkbox" data-options-widget-type="checkbox">
                         </div>
 
                         <div class="options_item">
@@ -255,12 +286,12 @@
                         </div>
 
                         <div class="options_item" id="options_item_piece_picker_goal">
-                            <div class="options_label">Line Clears<br>To Show Piece Picker</div>
+                            <div class="options_label">Line Clears To Show Piece Picker</div>
                             <input type="number" min="1" id="option_piece_picker_goal" class="options_widget options_number" data-options-widget-type="number">
                         </div>
 
                         <div class="options_item" id="options_item_piece_picker_queue">
-                            <div class="options_label">Amount Of<br>Picked Piece To Place</div>
+                            <div class="options_label">Amount Of Picked Piece To Place</div>
                             <input type="number" min="1" id="option_piece_picker_queue" class="options_widget options_number" data-options-widget-type="number">
                         </div>
                     </div>
@@ -271,7 +302,7 @@
                         </div>
 
                         <div class="options_item" id="options_item_big_piece_goal">
-                            <div class="options_label">Pieces Before<br>Big Piece</div>
+                            <div class="options_label">Pieces Before Big Piece</div>
                             <input type="number" min="1" id="option_big_piece_goal" class="options_widget options_number" data-options-widget-type="number">
                         </div>
                     </div>
@@ -282,7 +313,7 @@
                         </div>
 
                         <div class="options_item" id="options_item_pow_goal">
-                            <div class="options_label">Line Clears<br>To Earn POW</div>
+                            <div class="options_label">Line Clears To Earn POW</div>
                             <input type="number" min="1" id="option_pow_goal" class="options_widget options_number" data-options-widget-type="number">
                         </div>
                     </div>
@@ -293,12 +324,12 @@
                         </div>
 
                         <div class="options_item" id="options_item_friend_goal">
-                            <div class="options_label">Line Clears<br>To Change Friend</div>
+                            <div class="options_label">Line Clears To Change Friend</div>
                             <input type="number" min="1" id="option_friend_goal" class="options_widget options_number" data-options-widget-type="number">
                         </div>
 
                         <div class="options_item" id="options_item_friend_piece_goal">
-                            <div class="options_label">Pieces Placed<br>To Remove Friend</div>
+                            <div class="options_label">Pieces Placed To Remove Friend</div>
                             <input type="number" min="1" id="option_friend_piece_goal" class="options_widget options_number" data-options-widget-type="number">
                         </div>
                     </div>
@@ -344,7 +375,7 @@
                         </div>
 
                         <div class="options_item">
-                            <div class="options_label" title="This is in milliseconds. Lower === Faster">Piece Lock Delay<br>On Hard Drop</div>
+                            <div class="options_label" title="This is in milliseconds. Lower === Faster">Piece Lock Delay On Hard Drop</div>
                             <input type="number" min="0" id="option_hard_piece_lock_delay" class="options_widget options_number" data-options-widget-type="number">
                         </div>
                     </div>
@@ -361,7 +392,7 @@
                         </div>
 
                         <div class="options_item">
-                            <div class="options_label">Line Clears<br>To Level Up</div>
+                            <div class="options_label">Line Clears To Level Up</div>
                             <input type="number" min="1" id="option_level_goal" class="options_widget options_number" data-options-widget-type="number">
                         </div>
 
@@ -428,22 +459,22 @@
             </div>
 
             <div class="controls_item">
-                <div class="controls_label">Piece Picker<br>Next</div>
+                <div class="controls_label">Piece Picker Next</div>
                 <input type="text" id="control_piece_picker_next" data-category="piece_picker" class="controls_input">
             </div>
 
             <div class="controls_item">
-                <div class="controls_label">Piece Picker<br>Previous</div>
+                <div class="controls_label">Piece Picker Previous</div>
                 <input type="text" id="control_piece_picker_previous" data-category="piece_picker" class="controls_input">
             </div>
 
             <div class="controls_item">
-                <div class="controls_label">Piece Picker<br>Select</div>
+                <div class="controls_label">Piece Picker Select</div>
                 <input type="text" id="control_piece_picker_select" data-category="piece_picker" class="controls_input">
             </div>
 
-            <div class="controls_item">
-                <div class="controls_label unselectable" id="controls_reset">Reset</div>
+            <div class="controls_item controls_item_buttons">
+                <div class="button action unselectable" id="controls_reset">Reset</div>
             </div>
         </div>
     </script>
@@ -451,58 +482,88 @@
     <script id="template_help" type="text/x-handlebars-template" class="template">
         <div id="help_container">
             <div class="help_item">
+                <div class="help_title">Levels</div>
                 Levels increase by clearing lines. As levels increase, pieces fall faster, but scoring increases.
             </div>
 
             <div class="help_item">
-                Clearing a line separates all pieces touching the line into their own block.
+                <div class="help_title">Independence</div>
+                Clearing a line separates all pieces touching the line into their own blocks, which then fall into any gaps below.
             </div>
 
             <div class="help_item">
-                Activating a POW on the current piece separates all placed pices into blocks that are independent and loose when the piece is placed. This causes them to fall.
+                <div class="help_title">POW</div>
+                POWs are earned by clearing lines. Activating a POW on the current piece separates all placed pieces into loose independent blocks when the piece is placed. This causes them to fall.
             </div>
 
             <div class="help_item">
-                POWs are earned by clearing lines.
+                <div class="help_title">Piece Picker</div>
+                Clearing a certain amount of lines at once opens a piece picker to choose the next type of pieces to place.
             </div>
 
             <div class="help_item">
-                Clearing a certain amount of lines activates a piece picker to choose the next type of pieces to place.
-            </div>
-
-            <div class="help_item">
+                <div class="help_title">Big Pieces</div>
                 After a certain amount of pieces are placed, a big piece appears.
             </div>
 
             <div class="help_item">
+                <div class="help_title">Friends</div>
                 Friends appear after a certain amount of lines are cleared. They affect properties like speed and score or give free POWs. They disappear after some pieces are placed.
             </div>
 
             <div class="help_item">
-                Settings are highly configurable. Check Options, Controls, and Theme.
+                <div class="help_title">Settings</div>
+                Almost everything is configurable. Pause with F1, open the menu with Escape.
             </div>
 
             <div class="unselectable" id="help_buttons">
-                <div id="help_options">Options</div>
-                <div id="help_controls">Controls</div>
-                <div id="help_theme">Theme</div>
+                <div id="help_options" class="button action">Options</div>
+                <div id="help_controls" class="button action">Controls</div>
+                <div id="help_theme" class="button action">Theme</div>
             </div>
         </div>
     </script>
 
     <script id="template_game_over" type="text/x-handlebars-template" class="template">
         <div id="game_over_container">
-            <div id="game_over_level" class="game_over_big"></div>
-            <div id="game_over_score" class="game_over_big"></div>
-            <div id="game_over_time" class="game_over_big"></div>
-            <div id="game_over_pieces_placed" class="game_over_big"></div>
-            <div id="game_over_lines_cleared" class="game_over_big"></div>
-            <div id="game_over_max_combo" class="game_over_big"></div>
-            <div id="game_over_pows_earned" class="game_over_big"></div>
-            <div id="game_over_pows_used" class="game_over_big"></div>
+            <div id="game_over_score_box">
+                <div class="hud_label">Score</div>
+                <div id="game_over_score"></div>
+            </div>
 
-            <div id="game_over_buttons">
-                <div id="game_over_play_again" class="game_over_button action">Play Again</div>
+            <div id="game_over_stats">
+                <div class="stat_row">
+                    <div class="stat_label">Level</div>
+                    <div class="stat_value" id="game_over_level"></div>
+                </div>
+                <div class="stat_row">
+                    <div class="stat_label">Time</div>
+                    <div class="stat_value" id="game_over_time"></div>
+                </div>
+                <div class="stat_row">
+                    <div class="stat_label">Pieces Placed</div>
+                    <div class="stat_value" id="game_over_pieces_placed"></div>
+                </div>
+                <div class="stat_row">
+                    <div class="stat_label">Lines Cleared</div>
+                    <div class="stat_value" id="game_over_lines_cleared"></div>
+                </div>
+                <div class="stat_row">
+                    <div class="stat_label">Max Combo</div>
+                    <div class="stat_value" id="game_over_max_combo"></div>
+                </div>
+                <div class="stat_row">
+                    <div class="stat_label">POW Earned</div>
+                    <div class="stat_value" id="game_over_pows_earned"></div>
+                </div>
+                <div class="stat_row">
+                    <div class="stat_label">POW Used</div>
+                    <div class="stat_value" id="game_over_pows_used"></div>
+                </div>
+            </div>
+
+            <div id="game_over_buttons" class="unselectable">
+                <div id="game_over_play_again" class="button button_primary action">Play Again</div>
             </div>
         </div>
     </script>
@@ -513,60 +574,55 @@
             <div id="texture_preview_element"></div>
 
             <div id="texture_preview_buttons" class="unselectable">
-                <div id="texture_preview_random" class="action">Random</div>
-                <div id="texture_preview_previous" class="action">Previous</div>
+                <div id="texture_preview_random" class="button action">Random</div>
+                <div id="texture_preview_previous" class="button action">Previous</div>
             </div>
         </div>
     </script>
 
     <script id="template_theme" type="text/x-handlebars-template" class="template">
         <div id="theme_container">
-            <div class="theme_item">
-                <div class="theme_label">Stick</div>
-                <input type="color" class="theme_color" id="theme_color_stick">
-                <div class="theme_element" id="theme_element_stick"></div>
-            </div>
-
-            <div class="theme_item">
-                <div class="theme_label">Periscope Right</div>
-                <input type="color" class="theme_color" id="theme_color_periscope_right">
-                <div class="theme_element" id="theme_element_periscope_right"></div>
-            </div>
-
-            <div class="theme_item">
-                <div class="theme_label">Periscope Left</div>
-                <input type="color" class="theme_color" id="theme_color_periscope_left">
-                <div class="theme_element" id="theme_element_periscope_left"></div>
-            </div>
-
-            <div class="theme_item">
-                <div class="theme_label">Dog Right</div>
-                <input type="color" class="theme_color" id="theme_color_dog_right">
-                <div class="theme_element" id="theme_element_dog_right"></div>
-            </div>
-
-            <div class="theme_item">
-                <div class="theme_label">Dog Left</div>
-                <input type="color" class="theme_color" id="theme_color_dog_left">
-                <div class="theme_element" id="theme_element_dog_left"></div>
-            </div>
-
-            <div class="theme_item">
-                <div class="theme_label">Square</div>
-                <input type="color" class="theme_color" id="theme_color_square">
-                <div class="theme_element" id="theme_element_square"></div>
-            </div>
-
-            <div class="theme_item">
-                <div class="theme_label">Tee</div>
-                <input type="color" class="theme_color" id="theme_color_tee">
-                <div class="theme_element" id="theme_element_tee"></div>
-            </div>
-
-            <div class="theme_item">
-                <div class="theme_label">Independent</div>
-                <input type="color" class="theme_color" id="theme_color_independent">
-                <div class="theme_element" id="theme_element_independent"></div>
+            <div id="theme_pieces">
+                <label class="theme_piece">
+                    <div class="theme_element" id="theme_element_stick"></div>
+                    <div class="theme_label">Stick</div>
+                    <input type="color" class="theme_color" id="theme_color_stick">
+                </label>
+                <label class="theme_piece">
+                    <div class="theme_element" id="theme_element_periscope_right"></div>
+                    <div class="theme_label">Periscope Right</div>
+                    <input type="color" class="theme_color" id="theme_color_periscope_right">
+                </label>
+                <label class="theme_piece">
+                    <div class="theme_element" id="theme_element_periscope_left"></div>
+                    <div class="theme_label">Periscope Left</div>
+                    <input type="color" class="theme_color" id="theme_color_periscope_left">
+                </label>
+                <label class="theme_piece">
+                    <div class="theme_element" id="theme_element_dog_right"></div>
+                    <div class="theme_label">Dog Right</div>
+                    <input type="color" class="theme_color" id="theme_color_dog_right">
+                </label>
+                <label class="theme_piece">
+                    <div class="theme_element" id="theme_element_dog_left"></div>
+                    <div class="theme_label">Dog Left</div>
+                    <input type="color" class="theme_color" id="theme_color_dog_left">
+                </label>
+                <label class="theme_piece">
+                    <div class="theme_element" id="theme_element_square"></div>
+                    <div class="theme_label">Square</div>
+                    <input type="color" class="theme_color" id="theme_color_square">
+                </label>
+                <label class="theme_piece">
+                    <div class="theme_element" id="theme_element_tee"></div>
+                    <div class="theme_label">Tee</div>
+                    <input type="color" class="theme_color" id="theme_color_tee">
+                </label>
+                <label class="theme_piece">
+                    <div class="theme_element" id="theme_element_independent"></div>
+                    <div class="theme_label">Independent</div>
+                    <input type="color" class="theme_color" id="theme_color_independent">
+                </label>
             </div>
 
             <div class="theme_item">
@@ -588,7 +644,7 @@
             </div>
 
             <div class="theme_item">
-                <div class="theme_label">Ghost<br>Transparency</div>
+                <div class="theme_label">Ghost Transparency</div>
 
                 <select id="theme_ghost_transparency">
                     <option value="0">None</option>
@@ -610,7 +666,7 @@
             </div>
 
             <div class="theme_item">
-                <div class="theme_label">Grid<br>Transparency</div>
+                <div class="theme_label">Grid Transparency</div>
 
                 <select id="theme_grid_transparency">
                     <option value="0">None</option>
@@ -628,7 +684,7 @@
             </div>
 
             <div class="theme_item">
-                <div class="theme_label">Grid Lines<br>Contrast</div>
+                <div class="theme_label">Grid Lines Contrast</div>
 
                 <select id="theme_grid_lines_contrast">
                     <option value="0">None</option>
@@ -646,7 +702,7 @@
             </div>
 
             <div class="theme_item">
-                <div class="theme_label">Background<br>Transparency</div>
+                <div class="theme_label">Background Transparency</div>
 
                 <select id="theme_background_transparency">
                     <option value="none">None</option>
@@ -660,8 +716,8 @@
                 <input type="color" class="theme_color" id="theme_color_body">
             </div>
 
-            <div class="theme_item">
-                <div id="theme_reset" class="unselectable">Reset</div>
+            <div class="theme_item theme_item_buttons">
+                <div id="theme_reset" class="button action unselectable">Reset</div>
             </div>
         </div>
     </script>

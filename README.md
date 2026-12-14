@@ -24,7 +24,7 @@ Built with zero build steps using vanilla JavaScript, HTML, CSS, and jQuery, Arc
 
 All settings are persisted locally in `localStorage` and configurable in-game through the **Menu**:
 
-- **Options** — Tune board dimensions (rows/columns), block size, preview count, ghost piece visibility, square/rounded/circle block shapes, **397 built-in block textures** (or custom URL), **7 animated backgrounds** (or custom URL), music/SFX, descent speed curve, lock delays (standard and hard drop), and every original mechanic's toggle and threshold.
+- **Options** — Tune board dimensions (rows/columns), block size (shrunk automatically when the board would not fit the window, unless Fit To Window is disabled), preview count, ghost piece visibility, square/rounded/circle block shapes, **397 built-in block textures** (or custom URL), **7 animated backgrounds** (or custom URL), music/SFX, descent speed curve, lock delays (standard and hard drop), and every original mechanic's toggle and threshold.
 - **Theme Editor** — Customize colors for every piece type (including independent blocks), block gradients, ghost/grid/background transparency, grid line contrast, and page background.
 - **Controls** — Rebind every gameplay and Piece Picker key from the Controls window.
 
@@ -43,6 +43,7 @@ All settings are persisted locally in `localStorage` and configurable in-game th
 | Hold Piece | `Backspace` |
 | Piece Picker Previous / Next | `ArrowLeft` / `ArrowRight` |
 | Piece Picker Select | `Enter` |
+| Piece Picker (mouse) | Click the arrows / the piece |
 | Pause / Resume | `F1` |
 | Menu | `Escape` |
 
